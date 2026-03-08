@@ -83,15 +83,12 @@ const logoutUser = async (userId) => {
   await User.findByIdAndUpdate(userId, { refreshToken: null });
 };
 
-// Used by OAuth callback to issue tokens without a full login flow
-const generateTokenPairFromUser = (userId) => generateTokenPair(userId);
-
 module.exports = {
   registerUser,
   loginUser,
   refreshAccessToken,
   logoutUser,
-  generateTokenPairFromUser,
-  verifyAccessToken,
   generateTokenPair,
+  verifyAccessToken,
+  verifyRefreshToken,
 };

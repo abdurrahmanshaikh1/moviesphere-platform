@@ -39,7 +39,22 @@ const MovieCard = ({ movie, size = 'md' }) => {
   const genreNames = getGenreNames(genre_ids, genres);
   const year       = formatYear(release_date);
   const rating     = formatRating(vote_average);
-  const posterUrl  = getPosterUrl(poster_path, size === 'lg' ? 'large' : 'medium');
+  // const posterUrl  = getPosterUrl(poster_path, size === 'lg' ? 'large' : 'medium');
+     const posterUrl = (path, size = 'medium') => {
+  if (!path) return ''; // fallback handled in <img onError>
+  const base = 'https://image.tmdb.org/t/p/'; // TMDB base
+  const sizeMap = {
+    small: 'w200',
+    medium: 'w500',
+    large: 'w780',
+  };
+  return base + (sizeMap[size] || sizeMap.medium) + path;
+};
+
+
+
+
+  
 
   const handleFavorite = (e) => {
     e.preventDefault();
@@ -68,7 +83,7 @@ const MovieCard = ({ movie, size = 'md' }) => {
     >
       <div className="relative aspect-[2/3] rounded-xl overflow-hidden mb-3 shadow-lg transition-transform duration-300 group-hover:scale-[1.03]">
         <img
-          src={posterUrl}
+          src={posterUrl(poster_path)}
           alt={title}
           className="w-full h-full object-cover"
           loading="lazy"

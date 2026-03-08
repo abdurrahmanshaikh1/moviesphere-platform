@@ -1,19 +1,24 @@
 /**
  * Passport OAuth strategies.
- * Loaded only when GOOGLE_CLIENT_ID or FACEBOOK_APP_ID are set in .env.
  *
  * Google setup:  https://console.developers.google.com
- *   Callback: http://localhost:5000/api/auth/google/callback
+ *   Authorized redirect URIs (add BOTH):
+ *     http://localhost:5000/api/auth/google/callback       ← dev
+ *     https://moviesphere-platform.onrender.com/api/auth/google/callback  ← prod
  *
  * Facebook setup: https://developers.facebook.com/apps
- *   Callback: http://localhost:5000/api/auth/facebook/callback
+ *   Valid OAuth Redirect URIs (add BOTH):
+ *     http://localhost:5000/api/auth/facebook/callback
+ *     https://moviesphere-platform.onrender.com/api/auth/facebook/callback
  */
-const passport       = require('passport');
+const passport        = require('passport');
 const GoogleStrategy  = require('passport-google-oauth20').Strategy;
 const FacebookStrategy = require('passport-facebook').Strategy;
 const User   = require('../models/User');
 const logger = require('../utils/logger');
 
+// API_BASE_URL must be set to the deployed backend root in production
+// e.g. https://moviesphere-platform.onrender.com/api
 const API_BASE = process.env.API_BASE_URL || 'http://localhost:5000/api';
 
 // Find existing user by provider id, or link via email, or create fresh
@@ -35,7 +40,7 @@ const findOrCreate = async ({ provider, providerId, email, name, avatar }) => {
     }
   }
 
-  // 3. Create brand-new user (password field is required by schema but never used for OAuth)
+  // 3. Create brand-new user
   const randomPass = `OAUTH_${provider}_${Date.now()}_${Math.random().toString(36).slice(2)}`;
   user = await User.create({
     name,

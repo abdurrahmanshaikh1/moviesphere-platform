@@ -1,18 +1,17 @@
-import axios from "axios";
+/**
+ * Generic Axios client for any third-party HTTP calls from the backend.
+ * (Not used for TMDB — that has its own configured client in config/tmdb.js)
+ *
+ * NOTE: The frontend should have its own apiClient.js in the React project.
+ * This backend file should never contain ES module `import` syntax.
+ */
+const axios = require('axios');
 
 const apiClient = axios.create({
-  baseURL: "http://localhost:5000/api",
-  withCredentials: true
+  timeout: 10000,
+  headers: {
+    'Content-Type': 'application/json',
+  },
 });
 
-apiClient.interceptors.request.use((config) => {
-  const token = localStorage.getItem("accessToken");
-
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
-  }
-
-  return config;
-});
-
-export default apiClient;
+module.exports = apiClient;

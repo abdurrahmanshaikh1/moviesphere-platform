@@ -3,10 +3,19 @@ const asyncHandler = require('../utils/asyncHandler');
 const { sendSuccess } = require('../utils/ApiResponse');
 const ApiError     = require('../utils/ApiError');
 
+/**
+ * Cookie options for auth tokens.
+ * In production (Vercel → Render cross-origin):
+ *   - secure: true  (HTTPS only)
+ *   - sameSite: 'none'  (required for cross-origin cookies)
+ * In development (localhost):
+ *   - secure: false
+ *   - sameSite: 'lax'
+ */
 const cookieOptions = (maxAge) => ({
   httpOnly: true,
   secure:   process.env.NODE_ENV === 'production',
-  sameSite: process.env.NODE_ENV === 'production' ? 'strict' : 'lax',
+  sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
   maxAge,
 });
 
@@ -43,7 +52,9 @@ const refresh = asyncHandler(async (req, res) => {
 // POST /api/auth/logout
 const logout = asyncHandler(async (req, res) => {
   await authService.logoutUser(req.user._id);
-  res.clearCookie('accessToken').clearCookie('refreshToken');
+  res
+    .clearCookie('accessToken',  cookieOptions(0))
+    .clearCookie('refreshToken', cookieOptions(0));
   sendSuccess(res, 200, 'Logged out successfully');
 });
 
@@ -56,7 +67,9 @@ const getMe = asyncHandler(async (req, res) => {
 // Passport has already verified the user — req.user is the Mongoose doc.
 const oauthCallback = asyncHandler(async (req, res) => {
   const user = req.user;
-  const clientUrl = process.env.CLIENT_URL || 'http://localhost:3000';
+  const clientUrl = process.env.CLIENT_URL
+    ? process.env.CLIENT_URL.split(',')[0].trim()  // use first CLIENT_URL for redirect
+    : 'http://localhost:3000';
 
   if (!user) {
     return res.redirect(`${clientUrl}/login?error=oauth_failed`);
@@ -70,7 +83,8 @@ const oauthCallback = asyncHandler(async (req, res) => {
     .cookie('accessToken',  accessToken,  cookieOptions(7  * 24 * 60 * 60 * 1000))
     .cookie('refreshToken', refreshToken, cookieOptions(30 * 24 * 60 * 60 * 1000));
 
-  // Redirect to frontend callback page which stores the token
+  // Redirect to frontend callback page — token in query param as fallback
+  // (cross-origin cookies may be blocked, so we send token in URL too)
   res.redirect(`${clientUrl}/auth/callback?token=${encodeURIComponent(accessToken)}`);
 });
 

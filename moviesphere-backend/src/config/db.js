@@ -1,12 +1,12 @@
 const mongoose = require('mongoose');
 const logger = require('../utils/logger');
 
-// console.log('MONGO_URI:', process.env.MONGO_URI);
 const connectDB = async () => {
   try {
     const conn = await mongoose.connect(process.env.MONGO_URI, {
-      serverSelectionTimeoutMS: 5000,
+      serverSelectionTimeoutMS: 10000,
       socketTimeoutMS: 45000,
+      maxPoolSize: 10,
     });
 
     logger.info(`MongoDB connected: ${conn.connection.host}`);
@@ -18,10 +18,15 @@ const connectDB = async () => {
     mongoose.connection.on('error', (err) => {
       logger.error(`MongoDB error: ${err.message}`);
     });
+
+    mongoose.connection.on('reconnected', () => {
+      logger.info('MongoDB reconnected');
+    });
+
   } catch (err) {
     logger.error(`MongoDB connection failed: ${err.message}`);
-    // Exit only in production; in dev let the server run so you can still test auth-free endpoints
-    if (process.env.NODE_ENV === 'production') process.exit(1);
+    // Always exit on DB failure — app cannot work without DB
+    process.exit(1);
   }
 };
 

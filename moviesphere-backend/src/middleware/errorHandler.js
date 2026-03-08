@@ -22,9 +22,14 @@ const normaliseError = (err) => {
     return new ApiError(422, messages);
   }
 
-  // JWT errors (shouldn't reach here if auth middleware is correct)
+  // JWT errors
   if (err.name === 'JsonWebTokenError') return new ApiError(401, 'Invalid token');
   if (err.name === 'TokenExpiredError') return new ApiError(401, 'Token has expired');
+
+  // CORS errors
+  if (err.message && err.message.startsWith('CORS:')) {
+    return new ApiError(403, err.message);
+  }
 
   return err;
 };
